@@ -31,10 +31,17 @@ def rank(games, training=False):
         ident = game.get("id")
         if not isinstance(ident, str) or not ident:
             continue
-        age = max(1, game.get("days_since_release") or len(days))
-        logs = [math.log1p(v) for v in days[-age:]]
+        age = game.get("days_since_release") or len(days)
+        if type(age) != int or age < 1:
+            continue
+        active = days[-age:]
+        volume = sum(active)
+        if not visits or not volume:
+            continue
+        logs = [math.log1p(v) for v in active]
         growth = .75 * slope(logs) + .25 * slope(logs[-7:])
-        growth = max(-.13, min(.19, growth)) * min(1, (len(logs)-1)/6)
+        confidence = volume / (volume + len(active))
+        growth = max(-.13, min(.19, growth)) * min(1, (len(logs)-1)/6) * confidence
         conversion = ((game.get("favorites") or 0) + 4) / (visits + 100)
         quality = min(.15, conversion) * 11 + (game.get("avg_session_min") or 0) * .057
         rate_change = max(-.01, min(.01, game.get("conversion_slope") or 0))
